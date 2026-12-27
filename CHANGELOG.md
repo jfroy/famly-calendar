@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.1.2](https://github.com/jfroy/famly-calendar/compare/v1.1.1...v1.1.2) (2026-12-27)
+
+
+### Bug Fixes
+
+* export full local days as all-day calendar events ([#10](https://github.com/jfroy/famly-calendar/issues/10)) ([70264fb](https://github.com/jfroy/famly-calendar/commit/70264fb791277a34e1849bb9b86da67e92c4a7e5))
+
 ## [1.1.1](https://github.com/jfroy/famly-calendar/compare/v1.1.0...v1.1.1) (2026-12-27)
 
 
