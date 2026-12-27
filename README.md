@@ -49,7 +49,7 @@ readiness checks only confirm that a feed exists.
 | SESSION_FILE | STATE_DIR/session.json | Session path, re-read on refresh |
 | FEED_KEY | Generated in STATE_DIR/feed-key | 32 random bytes encoded as 64 hex characters |
 | HTTP_ADDR | 127.0.0.1:8787 | Listen address, PORT overrides the default port |
-| SCHOOL_TZ | America/Los_Angeles | School time zone for date ranges and local timestamps |
+| SCHOOL_TZ | America/Los_Angeles | IANA zone for calendar display, date ranges and local timestamps |
 | ALLOW_EMPTY | 0 | Set to 1 to permit empty exports |
 
 ## Flux deployment

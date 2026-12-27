@@ -124,6 +124,7 @@ func calendar(days []day, now time.Time) ([]byte, int, error) {
 	for _, v := range []string{"BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Famly Calendar Exporter//EN", "X-WR-CALNAME:School"} {
 		line(&b, v)
 	}
+	writeTimezone(&b, now)
 	seen := map[string]bool{}
 	for _, d := range days {
 		date, err := time.Parse(time.DateOnly, d.Date)
@@ -141,11 +142,12 @@ func calendar(days []day, now time.Time) ([]byte, int, error) {
 				fallback = "School closed"
 			}
 			title := first(e.Title, e.Embed.Title, e.Embed.Name, fallback)
-			var start, end, occurrence string
+			var start, end, occurrence, uidStart string
 			if closed || e.AllDay || e.Embed.AllDay || e.Embed.IsAllDay || e.From == "" || len(e.From) == 10 {
 				start = "DTSTART;VALUE=DATE:" + date.Format("20060102")
 				end = "DTEND;VALUE=DATE:" + date.AddDate(0, 0, 1).Format("20060102")
 				occurrence = d.Date
+				uidStart = start
 			} else {
 				zone := now.Location()
 				if e.Embed.Timezone != "" {
@@ -158,14 +160,15 @@ func calendar(days []day, now time.Time) ([]byte, int, error) {
 				if err != nil {
 					return nil, 0, err
 				}
-				start = "DTSTART:" + stamp(from)
+				uidStart = "DTSTART:" + stamp(from)
+				start = eventTime("DTSTART", from, now.Location())
 				if e.To != "" {
 					to, err := parseTime(e.To, zone)
 					if err != nil || to.Before(from) {
 						return nil, 0, errors.New("invalid event end")
 					}
 					if to.After(from) {
-						end = "DTEND:" + stamp(to)
+						end = eventTime("DTEND", to, now.Location())
 					}
 				}
 			}
@@ -173,7 +176,7 @@ func calendar(days []day, now time.Time) ([]byte, int, error) {
 			var id any
 			raw := first(string(e.Originator.ID), string(e.Embed.EventID), string(e.EventID))
 			if raw == "" || raw == `""` {
-				id = []string{title, start}
+				id = []string{title, uidStart}
 			} else {
 				id = json.RawMessage(raw)
 			}
