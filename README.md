@@ -22,6 +22,28 @@ session with a separate read before saving it. Inspect `.state/school.ics`
 locally before publishing. You can also import this file into Google Calendar
 for a one-time copy.
 
+### Use your usual Chrome profile and password manager
+
+From a desktop terminal on macOS or Linux with Chrome as the default browser,
+run `./famly-calendar login --default-browser` instead of `./famly-calendar login`.
+This opens Famly in your usual browser without enabling remote debugging.
+
+1. Verify the address is `https://app.famly.co/` and sign in with your password manager.
+2. After signing in, open DevTools (Option-Command-I on Mac) and select Network.
+   Clear the request log, enter `/v2/calendar` in Filter, then open the child's
+   Calendar in Famly. Look for a successful GET with a childId.
+3. Use [Export HAR (sanitized)](https://developer.chrome.com/docs/devtools/network/reference/#save-as-har)
+   in the Network toolbar. Save one .har file in the private temporary folder
+   printed by the CLI. On Mac press Shift-Command-G in the Save dialog to enter
+   the folder path. Even a sanitized HAR can contain a session token and personal
+   data. Never share it, save it to a synced folder or enable sensitive export.
+4. Return to the terminal and press Return. The CLI removes the temporary
+   directory after reading the file and validates access before saving the session.
+   If the process is forcibly terminated, remove any remaining HAR manually.
+5. Run `./famly-calendar export` to check the result.
+
+### Session storage
+
 Treat `.state/session.json` like a password. It holds a parent session token,
 child ID and selected client headers. It may authorize other actions as the
 parent. Repeat login on expiry and replace the session on the server.

@@ -191,7 +191,14 @@ func run(ctx context.Context) error {
 	a := &app{sessionPath: env("SESSION_FILE", filepath.Join(dir, "session.json")), cache: filepath.Join(dir, "school.ics"), zone: zone}
 	switch cmd {
 	case "login":
-		s, err := login(ctx)
+		authenticate := login
+		if len(os.Args) > 2 {
+			if len(os.Args) != 3 || os.Args[2] != "--default-browser" {
+				return errors.New("usage: famly-calendar login [--default-browser]")
+			}
+			authenticate = defaultBrowserLogin
+		}
+		s, err := authenticate(ctx)
 		if err != nil {
 			return err
 		}
