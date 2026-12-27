@@ -68,13 +68,13 @@ route in the cluster repository. No public route is included here.
 
 Run `go test -race ./...` and `go vet ./...`. Tests use synthetic responses.
 
-Install Renovate and the release GitHub App on the repository. Enable squash
-merging and auto-merge. Require the go and build checks on main. Set the
-Actions variable DADDY_RO_CLIENT_ID and secret DADDY_RO_PRIVATE_KEY for the
-App with contents, issues and pull requests write access.
+The cluster Renovate job discovers jfroy/* repositories accessible to its
+GitHub App. Renovate groups Go toolchain updates and auto-merges minor, patch
+and digest updates after the required go and build checks pass.
 
-Renovate groups Go toolchain updates and auto-merges minor, patch and digest
-updates. Use Conventional Commits. Release Please maintains a release PR on
-main and requests a squash merge on Mondays at 15:23 UTC or by manual
-dispatch. Version tags publish signed linux/amd64 and linux/arm64 images
-with provenance and an SBOM at ghcr.io/jfroy/famly-calendar.
+The release workflow runs Mondays at 15:23 UTC or by manual dispatch on main.
+It uses Conventional Commits to select the next version, runs CI, builds and
+signs linux/amd64 and linux/arm64 images with provenance and an SBOM, and
+creates a GitHub release. The first version is 0.1.0. Before 1.0, features
+and breaking changes bump the minor version. Fixes and performance changes
+bump the patch version. Manual vX.Y.Z tags also trigger publishing.
