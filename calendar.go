@@ -62,8 +62,11 @@ func (s session) read(ctx context.Context, client *http.Client, start time.Time,
 		var blocks []struct{ Days []day }
 		err = json.NewDecoder(io.LimitReader(resp.Body, 32<<20)).Decode(&blocks)
 		resp.Body.Close()
+		if resp.StatusCode == http.StatusUnauthorized || resp.StatusCode == http.StatusForbidden {
+			return nil, fmt.Errorf("Famly HTTP %d: %w", resp.StatusCode, errRejected)
+		}
 		if resp.StatusCode != 200 {
-			return nil, fmt.Errorf("Famly HTTP %d (renew login for 401/403)", resp.StatusCode)
+			return nil, fmt.Errorf("Famly HTTP %d", resp.StatusCode)
 		}
 		if err != nil || blocks == nil {
 			return nil, errors.New("unexpected calendar response")

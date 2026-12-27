@@ -113,6 +113,7 @@ func TestFeed(t *testing.T) {
 	}
 	check("/healthz", 200, "")
 	check("/readyz", 503, "")
+	check("/metrics", 200, "famly_calendar_last_success_timestamp_seconds 0\n")
 	check(path, 503, "")
 	check("/", 404, "")
 	data, _ := json.Marshal(sample(t))
@@ -134,6 +135,37 @@ func TestFeed(t *testing.T) {
 		t.Fatal(err)
 	}
 	check(path, 200, "Field trip")
+	check("/metrics", 200, "famly_calendar_credentials_rejected 1\n")
+	lastGood := a.metrics.lastSuccess
+	if lastGood == 0 {
+		t.Fatal("lost successful export time")
+	}
+	status = 403
+	if err := a.refresh(t.Context()); err == nil {
+		t.Fatal("expected 403")
+	}
+	check("/metrics", 200, "famly_calendar_credentials_rejected 1\n")
+	status = 503
+	if err := a.refresh(t.Context()); err == nil {
+		t.Fatal("expected upstream failure")
+	}
+	check("/metrics", 200, "famly_calendar_credentials_rejected 0\n")
+	check("/metrics", 200, "famly_calendar_export_failures_total 3\n")
+	check("/metrics", 200, fmt.Sprintf("famly_calendar_last_success_timestamp_seconds %d\n", lastGood))
+	oldTime := time.Now().Add(-9 * time.Hour)
+	if err := os.Chtimes(a.cache, oldTime, oldTime); err != nil {
+		t.Fatal(err)
+	}
+	restarted := &app{cache: a.cache}
+	restarted.loadCache()
+	if restarted.body.Load() == nil || restarted.metrics.lastSuccess != oldTime.Unix() {
+		t.Fatal("restart reset cache freshness")
+	}
+	status = 200
+	if err := a.refresh(t.Context()); err != nil {
+		t.Fatal(err)
+	}
+	check("/metrics", 200, "famly_calendar_credentials_rejected 0\n")
 	info, err := os.Stat(a.cache)
 	if err != nil || info.Mode().Perm() != 0600 {
 		t.Fatal("cache permissions")
