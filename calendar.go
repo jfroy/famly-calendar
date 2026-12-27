@@ -119,6 +119,18 @@ func first(values ...string) string {
 	return ""
 }
 
+func dateFields(start, exclusiveEnd time.Time) (string, string) {
+	return "DTSTART;VALUE=DATE:" + start.Format("20060102"), "DTEND;VALUE=DATE:" + exclusiveEnd.Format("20060102")
+}
+
+// Famly also represents whole days as midnight through the last local
+// second. Compare wall times because a day can be 23 or 25 hours long.
+func wholeDays(from, to time.Time, zone *time.Location) bool {
+	a, b := from.In(zone), to.In(zone)
+	return a.Hour() == 0 && a.Minute() == 0 && a.Second() == 0 && a.Nanosecond() == 0 &&
+		b.Hour() == 23 && b.Minute() == 59 && b.Second() == 59
+}
+
 func calendar(days []day, now time.Time) ([]byte, int, error) {
 	var b strings.Builder
 	for _, v := range []string{"BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Famly Calendar Exporter//EN", "X-WR-CALNAME:School"} {
@@ -144,8 +156,7 @@ func calendar(days []day, now time.Time) ([]byte, int, error) {
 			title := first(e.Title, e.Embed.Title, e.Embed.Name, fallback)
 			var start, end, occurrence, uidStart string
 			if closed || e.AllDay || e.Embed.AllDay || e.Embed.IsAllDay || e.From == "" || len(e.From) == 10 {
-				start = "DTSTART;VALUE=DATE:" + date.Format("20060102")
-				end = "DTEND;VALUE=DATE:" + date.AddDate(0, 0, 1).Format("20060102")
+				start, end = dateFields(date, date.AddDate(0, 0, 1))
 				occurrence = d.Date
 				uidStart = start
 			} else {
@@ -167,7 +178,10 @@ func calendar(days []day, now time.Time) ([]byte, int, error) {
 					if err != nil || to.Before(from) {
 						return nil, 0, errors.New("invalid event end")
 					}
-					if to.After(from) {
+					if wholeDays(from, to, zone) {
+						// Retain the timed UID even when we change the display to all-day.
+						start, end = dateFields(from.In(zone), to.In(zone).AddDate(0, 0, 1))
+					} else if to.After(from) {
 						end = eventTime("DTEND", to, now.Location())
 					}
 				}

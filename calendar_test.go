@@ -224,3 +224,37 @@ func TestStableFallbackUID(t *testing.T) {
 		previous = uid
 	}
 }
+
+func TestWholeDayIntervals(t *testing.T) {
+	for _, tc := range []struct{ date, from, to, start, end string }{
+		{"2027-01-27", "2027-01-27T08:00:00+00:00", "2027-01-28T07:59:59+00:00", "20270127", "20270128"},
+		{"2026-03-08", "2026-03-08T08:00:00Z", "2026-03-09T06:59:59Z", "20260308", "20260309"},
+		{"2026-11-01", "2026-11-01T07:00:00Z", "2026-11-02T07:59:59Z", "20261101", "20261102"},
+		{"2026-12-31", "2026-12-31T00:00:00", "2027-01-01T23:59:59", "20261231", "20270102"},
+	} {
+		t.Run(tc.date, func(t *testing.T) {
+			var e event
+			e.Originator.Type = "Famly.Daycare:Event"
+			e.Embed.Timezone = "America/Los_Angeles"
+			e.From, e.To = tc.from, tc.to
+			render := func() string {
+				b, count, err := calendar([]day{{Date: tc.date, Events: []event{e}}}, local(t).UTC())
+				if err != nil || count != 1 {
+					t.Fatal(count, err)
+				}
+				return string(b)
+			}
+			body := render()
+			if !strings.Contains(body, "DTSTART;VALUE=DATE:"+tc.start+"\r\nDTEND;VALUE=DATE:"+tc.end+"\r\n") {
+				t.Error("wrong date range")
+			}
+			_, uid, _ := strings.Cut(body, "UID:")
+			uid, _, _ = strings.Cut(uid, "\r\nDTSTAMP:")
+			e.To = strings.Replace(e.To, ":59:59", ":59:58", 1)
+			near := render()
+			if strings.Contains(near, "VALUE=DATE") || !strings.Contains(near, "UID:"+uid+"\r\n") {
+				t.Fatal("partial day or UID regression")
+			}
+		})
+	}
+}
