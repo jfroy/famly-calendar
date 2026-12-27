@@ -34,14 +34,30 @@ type event struct {
 	}
 }
 
-// Read consecutive inclusive ranges using calendar dates even across DST.
+// The parent UI requests three weeks at a time. Align the first request
+// with its week boundary and discard dates outside the requested window.
 func (s session) read(ctx context.Context, client *http.Client, start time.Time, count int) ([]day, error) {
 	if !s.valid() {
 		return nil, errors.New("invalid Famly session")
 	}
 	var days []day
-	for i := 0; i < count; i += 28 {
-		q := url.Values{"type": {"RANGE"}, "childId": {s.Child}, "day": {start.AddDate(0, 0, i).Format(time.DateOnly)}, "to": {start.AddDate(0, 0, min(count, i+28)-1).Format(time.DateOnly)}}
+	first, last := start.Format(time.DateOnly), start.AddDate(0, 0, count).Format(time.DateOnly)
+	offset, step := 0, 28
+	if s.Parent {
+		offset, step = -int(start.Weekday()), 21
+	}
+	for i := offset; i < count; i += step {
+		q := url.Values{"day": {start.AddDate(0, 0, i).Format(time.DateOnly)}}
+		if s.Parent {
+			q.Set("type", "WEEK")
+			q.Set("limit", "3")
+			q.Set("plannedOnly", "true")
+			q.Set("detailedInstitutionCalendar", "true")
+		} else {
+			q.Set("type", "RANGE")
+			q.Set("childId", s.Child)
+			q.Set("to", start.AddDate(0, 0, min(count, i+step)-1).Format(time.DateOnly))
+		}
 		req, err := http.NewRequestWithContext(ctx, "GET", s.Base+"/v2/calendar?"+q.Encode(), nil)
 		if err != nil {
 			return nil, errors.New("invalid calendar URL")
@@ -72,7 +88,18 @@ func (s session) read(ctx context.Context, client *http.Client, start time.Time,
 			if block.Days == nil {
 				return nil, errors.New("missing calendar days")
 			}
-			days = append(days, block.Days...)
+			if !s.Parent {
+				days = append(days, block.Days...)
+				continue
+			}
+			for _, d := range block.Days {
+				if _, err := time.Parse(time.DateOnly, d.Date); err != nil {
+					return nil, errors.New("invalid calendar date")
+				}
+				if d.Date >= first && d.Date < last {
+					days = append(days, d)
+				}
+			}
 		}
 	}
 	return days, nil

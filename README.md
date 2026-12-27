@@ -1,6 +1,6 @@
 # famly-calendar
 
-Export one child's parent-visible school events and closures as a read-only
+Export parent-visible school events and closures as a read-only
 iCalendar feed. The Go binary uses Chrome only for local login. The server
 reads Famly directly and requires neither a browser nor a school API key.
 
@@ -16,14 +16,15 @@ go build .
 ./famly-calendar serve
 ```
 
-Sign in directly with Famly and open the desired child's Calendar. The first
-matching child calendar request selects the child. The exporter checks the
+Sign in directly with Famly and open My Calendar to export the parent account's
+planned events. This can include several children. A child-specific calendar
+request instead selects just that child. The first matching request wins. The exporter checks the
 session with a separate read before saving it. Inspect `.state/school.ics`
 locally before publishing. You can also import this file into Google Calendar
 for a one-time copy.
 
 Treat `.state/session.json` like a password. It holds a parent session token,
-child ID and selected client headers. It may authorize other actions as the
+calendar scope, optional child ID and selected client headers. It may authorize other actions as the
 parent. Repeat login on expiry and replace the session on the server.
 Famly's [internal API](https://help.famly.co/en-us/articles/13859542-api-access)
 can change. The exporter only publishes titles and times, including one all-day
