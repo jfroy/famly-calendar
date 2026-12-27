@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.1.1](https://github.com/jfroy/famly-calendar/compare/v1.1.0...v1.1.1) (2026-12-27)
+
+
+### Bug Fixes
+
+* publish the school time zone and preserve local event times ([#8](https://github.com/jfroy/famly-calendar/issues/8)) ([e275f37](https://github.com/jfroy/famly-calendar/commit/e275f374f07eaa31224731599766503bd7e252d5))
+
 ## [1.1.0](https://github.com/jfroy/famly-calendar/compare/v1.0.0...v1.1.0) (2026-12-27)
 
 
