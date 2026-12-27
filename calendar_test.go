@@ -70,7 +70,7 @@ func TestRangesAndCalendar(t *testing.T) {
 	if err != nil || count != 2 || strings.Contains(string(body), "private") {
 		t.Fatal("filter", count, err)
 	}
-	for _, field := range []string{"DTSTART:20260308T160000Z", "DTEND:20260308T170000Z", "DTSTART;VALUE=DATE:20260308", "DTEND;VALUE=DATE:20260309", `SUMMARY:Field trip\, A\;B\nC`} {
+	for _, field := range []string{"DTSTART;TZID=America/Los_Angeles:20260308T090000", "DTEND;TZID=America/Los_Angeles:20260308T100000", "DTSTART;VALUE=DATE:20260308", "DTEND;VALUE=DATE:20260309", `SUMMARY:Field trip\, A\;B\nC`} {
 		if !strings.Contains(string(body), field+"\r\n") {
 			t.Error(field)
 		}
@@ -169,5 +169,58 @@ func TestFeed(t *testing.T) {
 	info, err := os.Stat(a.cache)
 	if err != nil || info.Mode().Perm() != 0600 {
 		t.Fatal("cache permissions")
+	}
+}
+
+func TestCalendarZone(t *testing.T) {
+	now := local(t)
+	b, _, err := calendar(nil, now)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, s := range []string{
+		"X-WR-TIMEZONE:America/Los_Angeles",
+		"BEGIN:VTIMEZONE\r\nTZID:America/Los_Angeles",
+		"BEGIN:DAYLIGHT\r\nDTSTART:20260308T020000\r\nTZOFFSETFROM:-0800\r\nTZOFFSETTO:-0700",
+		"BEGIN:STANDARD\r\nDTSTART:20261101T020000\r\nTZOFFSETFROM:-0700\r\nTZOFFSETTO:-0800",
+	} {
+		if !strings.Contains(string(b), s+"\r\n") {
+			t.Errorf("missing %q", s)
+		}
+	}
+	for input, want := range map[string]string{
+		"2026-01-05T17:00:00Z": "DTSTART;TZID=America/Los_Angeles:20260105T090000",
+		"2026-07-05T16:00:00Z": "DTSTART;TZID=America/Los_Angeles:20260705T090000",
+		"2026-11-01T08:30:00Z": "DTSTART;TZID=America/Los_Angeles:20261101T013000",
+		"2026-11-01T09:30:00Z": "DTSTART:20261101T093000Z",
+	} {
+		instant, err := time.Parse(time.RFC3339, input)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if got := eventTime("DTSTART", instant, now.Location()); got != want {
+			t.Errorf("got %s, want %s", got, want)
+		}
+	}
+}
+
+func TestStableFallbackUID(t *testing.T) {
+	var e event
+	e.Originator.Type = "Famly.Daycare:Event"
+	e.Title = "Trip"
+	e.From = "2026-03-08T16:00:00Z"
+	days := []day{{Date: "2026-03-08", Events: []event{e}}}
+	var previous string
+	for _, now := range []time.Time{local(t).UTC(), local(t)} {
+		b, _, err := calendar(days, now)
+		if err != nil {
+			t.Fatal(err)
+		}
+		_, rest, ok := strings.Cut(string(b), "UID:")
+		uid, _, _ := strings.Cut(rest, "\r\nDTSTAMP:")
+		if !ok || previous != "" && uid != previous {
+			t.Fatal("UID changed with display timezone")
+		}
+		previous = uid
 	}
 }
