@@ -14,7 +14,7 @@
   ],
   "packageRules": [
     {
-      "description": "What ships in the image is a fix, so the weekly workflow cuts a release for it",
+      "description": "What ships in the image is a fix, so release-please cuts a release for it",
       "matchManagers": [
         "gomod",
         "dockerfile"
