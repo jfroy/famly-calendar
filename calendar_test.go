@@ -139,3 +139,34 @@ func TestFeed(t *testing.T) {
 		t.Fatal("cache permissions")
 	}
 }
+
+func TestParentCalendar(t *testing.T) {
+	const base = "https://app.famly.co/famlyapi/v2/calendar"
+	const query = "?type=WEEK&limit=3&plannedOnly=true&day=2026-03-01&detailedInstitutionCalendar=true"
+	h := network.Headers{"X-Famly-Accesstoken": "test"}
+	s, ok := capture(base+query, h)
+	if !ok || !s.Parent || s.Child != "" {
+		t.Fatal("missed parent calendar")
+	}
+	for _, suffix := range []string{"", query + "&employeeId=abc", query + "&institutionId=abc", query + "&childId=null", "?plannedOnly=false"} {
+		if _, ok := capture(base+suffix, h); ok {
+			t.Error("accepted unrelated request", suffix)
+		}
+	}
+	if _, ok := capture(base+query, nil); ok {
+		t.Fatal("missing session header")
+	}
+	dates := []string{"2026-03-01", "2026-03-22"}
+	c := &http.Client{Transport: transport(func(r *http.Request) (*http.Response, error) {
+		q := r.URL.Query()
+		if len(dates) == 0 || q.Get("day") != dates[0] || q.Has("childId") || q.Get("plannedOnly") != "true" || q.Get("detailedInstitutionCalendar") != "true" || q.Get("type") != "WEEK" || q.Get("limit") != "3" {
+			t.Fatal("unexpected parent query")
+		}
+		dates = dates[1:]
+		return response(200, strings.Replace(fixture, "2026-03-08", q.Get("day"), 1)), nil
+	})}
+	days, err := s.read(t.Context(), c, local(t), 22)
+	if err != nil || len(dates) != 0 || len(days) != 1 || days[0].Date != "2026-03-22" {
+		t.Fatal("bad parent window", err)
+	}
+}
