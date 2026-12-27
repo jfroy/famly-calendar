@@ -1,5 +1,17 @@
 # Changelog
 
+## [1.1.0](https://github.com/jfroy/famly-calendar/compare/v1.0.0...v1.1.0) (2026-12-27)
+
+
+### Features
+
+* report export freshness and rejected credentials on /metrics ([#7](https://github.com/jfroy/famly-calendar/issues/7)) ([5f3c141](https://github.com/jfroy/famly-calendar/commit/5f3c141d7f1be7e869aa7b81cd4f4a3f9f472c2a))
+
+
+### Bug Fixes
+
+* **deps:** update golang:1.27.5-trixie docker digest to 9e90ede ([#2](https://github.com/jfroy/famly-calendar/issues/2)) ([0047468](https://github.com/jfroy/famly-calendar/commit/004746849f1c55fe786656433784e601da65abfc))
+
 ## 1.0.0 (2026-12-27)
 
 
