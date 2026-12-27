@@ -50,9 +50,11 @@ type app struct {
 	sessionPath, cache string
 	zone               *time.Location
 	body               atomic.Pointer[[]byte]
+	metrics            exportMetrics
 }
 
-func (a *app) refresh(ctx context.Context) error {
+func (a *app) refresh(ctx context.Context) (err error) {
+	defer func() { a.metrics.record(err) }()
 	data, err := os.ReadFile(a.sessionPath)
 	if err != nil {
 		return err
@@ -91,6 +93,9 @@ func (a *app) handler(key string) http.Handler {
 		}
 		body := a.body.Load()
 		switch r.URL.Path {
+		case "/metrics":
+			a.metrics.serve(w)
+			return
 		case "/healthz":
 			w.WriteHeader(200)
 			return
@@ -142,9 +147,7 @@ func (a *app) serve(ctx context.Context, dir string) error {
 	if err != nil {
 		return err
 	}
-	if data, err := os.ReadFile(a.cache); err == nil && len(data) > 0 {
-		a.body.Store(&data)
-	}
+	a.loadCache()
 	addr := env("HTTP_ADDR", "127.0.0.1:"+env("PORT", "8787"))
 	srv := &http.Server{Addr: addr, Handler: a.handler(key), ReadHeaderTimeout: 5 * time.Second, WriteTimeout: 15 * time.Second, IdleTimeout: time.Minute}
 	go func() {

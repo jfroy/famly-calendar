@@ -78,3 +78,18 @@ updates. Use Conventional Commits. Release Please maintains a release PR on
 main and requests a squash merge on Mondays at 15:23 UTC or by manual
 dispatch. Version tags publish signed linux/amd64 and linux/arm64 images
 with provenance and an SBOM at ghcr.io/jfroy/famly-calendar.
+
+## Monitoring
+
+Scrape `/metrics` internally with Prometheus or VictoriaMetrics. Keep this path
+off public routes. The endpoint exposes no event details or identifiers.
+
+- Alert when `famly_calendar_credentials_rejected == 1` (latest refresh got
+  HTTP 401 or 403). Renew the session with `login` and replace the session
+  file while preserving the feed key.
+- Alert when `time() - famly_calendar_last_success_timestamp_seconds > 25200`
+  for ten minutes. Zero means no successful export. Restarts recover the
+  timestamp from the snapshot file, so an old cache cannot appear fresh.
+- Use `absent_over_time(famly_calendar_last_success_timestamp_seconds[15m])`
+  to detect a missing target. Inspect `famly_calendar_export_failures_total`
+  and `famly_calendar_last_attempt_timestamp_seconds` when troubleshooting.
