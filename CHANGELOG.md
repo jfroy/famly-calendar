@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.1.3](https://github.com/jfroy/famly-calendar/compare/v1.1.2...v1.1.3) (2026-12-29)
+
+
+### Bug Fixes
+
+* **deps:** update module github.com/chromedp/cdproto to v0.162.8 ([#12](https://github.com/jfroy/famly-calendar/issues/12)) ([2ae710a](https://github.com/jfroy/famly-calendar/commit/2ae710aec62f8c4e5b0b85ad733b6203edf04566))
+
 ## [1.1.2](https://github.com/jfroy/famly-calendar/compare/v1.1.1...v1.1.2) (2026-12-27)
 
 
